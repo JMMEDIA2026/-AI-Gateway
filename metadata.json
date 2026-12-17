@@ -1,0 +1,6 @@
+{
+  "name": "NEXUS AI Gateway",
+  "description": "Enterprise-grade multi-model AI router, proxy, and LLM gateway supporting OpenAI, DeepSeek, Anthropic, Gemini, Ollama, and local models with real-time usage analytics, cost tracking, and API key management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

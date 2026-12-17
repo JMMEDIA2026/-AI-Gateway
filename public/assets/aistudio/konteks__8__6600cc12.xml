@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<api-context generated="2026-12-17T07:08:39.786Z">
+    <endpoint method="POST" path="https://na-api-nue-api-e7bfd3f4.koyeb.app/api/deepseek/instant">
+        <title>DeepSeek Instant</title>
+        <desc><![CDATA[Klien pure-HTTP ke chat.deepseek.com (reverse-engineered, tanpa browser).
+              Memakai token akun pribadi Anda: ambil nilai "value" dari localStorage
+              `userToken` di chat.deepseek.com (DevTools -> Application -> Local Storage)
+              lalu kirim sebagai body.userID.
+              Multi-turn: respons mengembalikan chatID + parentID; untuk lanjutkan
+              percakapan kirim keduanya pada request berikutnya (parentID = message_id
+              jawaban terakhir). chatID kosong = mulai chat baru.]]></desc>
+        <example><![CDATA[Chat baru (non-streaming)
+ fetch('https://na-api-nue-api-e7bfd3f4.koyeb.app/api/deepseek/instant', {
+     method: 'POST',
+     headers: { 'Content-Type': 'application/json' },
+     body: JSON.stringify({ userID: 'TOKEN_ANDA', prompt: 'Apa itu Next.js?' })
+ }).then(res => res.json()).then(console.log);
+
+Lanjutkan percakapan + streaming SSE
+ fetch('https://na-api-nue-api-e7bfd3f4.koyeb.app/api/deepseek/instant', {
+     method: 'POST',
+     headers: { 'Content-Type': 'application/json' },
+     body: JSON.stringify({ userID: 'TOKEN_ANDA', chatID: 'CHAT_ID_DARI_RESPONS', parentID: 2, prompt: 'Lanjutkan', stream: true })
+ }).then(res => {
+     const reader = res.body.getReader();
+     const dec = new TextDecoder();
+     (async () => {
+         while (true) {
+             const { done, value } = await reader.read();
+             if (done) break;
+             console.log(dec.decode(value));
+         }
+     })();
+ });]]></example>
+        <response><![CDATA[data: {"type":"meta","chatID":"CHAT_ID_DARI_RESPONS","model":"deepseek-chat"}
+
+data: {"type":"error","error":"pow challenge gagal: {\"code\":40003,\"msg\":\"Authorization Failed\",\"data\":null,\"toast\":{\"content\":\"You have signed out of your account, please log in again.\"}}"}
+
+]]></response>
+    </endpoint>
+    <endpoint method="POST" path="https://na-api-nue-api-e7bfd3f4.koyeb.app/api/deepseek/reasoning">
+        <title>DeepSeek Reasoning (R1-style Thinking)</title>
+        <desc><![CDATA[Sama seperti /api/deepseek/instant tetapi thinking_enabled=true — respons
+              berisi field `reasoning` (proses berpikir) dan `content` (jawaban final).
+              Token akun: ambil nilai "value" dari localStorage `userToken` di
+              chat.deepseek.com lalu kirim sebagai body.userID.
+              Multi-turn: kirim chatID + parentID dari respons sebelumnya untuk lanjut.]]></desc>
+        <example><![CDATA[Reasoning non-streaming
+ fetch('https://na-api-nue-api-e7bfd3f4.koyeb.app/api/deepseek/reasoning', {
+     method: 'POST',
+     headers: { 'Content-Type': 'application/json' },
+     body: JSON.stringify({ userID: 'TOKEN_ANDA', prompt: 'Jika sebuah kereta 120 m membutuhkan 12 detik untuk melewati tiang, berapa kecepatannya?' })
+ }).then(res => res.json()).then(r => console.log(r.reasoning, '=>', r.content));
+
+Streaming SSE
+ fetch('https://na-api-nue-api-e7bfd3f4.koyeb.app/api/deepseek/reasoning', {
+     method: 'POST',
+     headers: { 'Content-Type': 'application/json' },
+     body: JSON.stringify({ userID: 'TOKEN_ANDA', prompt: 'Tebak angka 1-10 yang saya pikirkan', stream: true })
+ }).then(res => res.text()).then(console.log);
+
+Lanjutkan percakapan (chatID + parentID dari respons sebelumnya)
+ fetch('https://na-api-nue-api-e7bfd3f4.koyeb.app/api/deepseek/reasoning', {
+     method: 'POST',
+     headers: { 'Content-Type': 'application/json' },
+     body: JSON.stringify({ userID: 'TOKEN_ANDA', chatID: 'CHAT_ID_DARI_RESPONS', parentID: 2, prompt: 'Yakin dengan jawabanmu?' })
+ }).then(res => res.json()).then(console.log);]]></example>
+        <response><![CDATA[data: {"type":"meta","chatID":"CHAT_ID_DARI_RESPONS","model":"deepseek-reasoner"}
+
+data: {"type":"error","error":"pow challenge gagal: {\"code\":40003,\"msg\":\"Authorization Failed\",\"data\":null,\"toast\":{\"content\":\"You have signed out of your account, please log in again.\"}}"}
+
+]]></response>
+    </endpoint>
+    <endpoint method="POST" path="https://na-api-nue-api-e7bfd3f4.koyeb.app/api/deepseek/vision">
+        <title>DeepSeek Vision (Image Understanding)</title>
+        <desc><![CDATA[EKSPERIMENTAL — gambar diunduh dari `image`, di-upload ke chat.deepseek.com
+              (/api/v0/file/upload_file, wajib PoW) lalu dirujuk via ref_file_ids.
+              CATATAN: saat ini upstream menerima upload tetapi menolak memprosesnya
+              (finish_reason "file_content_empty") — langkah protokol antara upload dan
+              completion belum teridentifikasi (perlu sniff browser). Bisa gagal 502.
+              Token akun: ambil nilai "value" dari localStorage `userToken` di
+              chat.deepseek.com lalu kirim sebagai body.userID.
+              Multi-turn: kirim chatID + parentID dari respons sebelumnya untuk lanjut
+              (tanpa perlu mengirim ulang gambar).]]></desc>
+        <example><![CDATA[Tanya isi gambar
+ fetch('https://na-api-nue-api-e7bfd3f4.koyeb.app/api/deepseek/vision', {
+     method: 'POST',
+     headers: { 'Content-Type': 'application/json' },
+     body: JSON.stringify({
+         userID: 'TOKEN_ANDA',
+         image: 'https://raw.githubusercontent.com/purujawa06-bot/Na-media/main/example.jpg',
+         prompt: 'Apa yang ada di gambar ini?',
+         thinking: false,
+         stream: false
+     })
+ }).then(res => res.json()).then(console.log);
+
+Lanjutkan tanya-jawab tentang gambar yang sama
+ fetch('https://na-api-nue-api-e7bfd3f4.koyeb.app/api/deepseek/vision', {
+     method: 'POST',
+     headers: { 'Content-Type': 'application/json' },
+     body: JSON.stringify({ userID: 'TOKEN_ANDA', chatID: 'CHAT_ID', parentID: 4, prompt: 'Jelaskan lebih detail bagian kirinya' })
+ }).then(res => res.json()).then(console.log);]]></example>
+        <response><![CDATA[Error: Failed to fetch]]></response>
+    </endpoint>
+</api-context>
